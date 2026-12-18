@@ -1,0 +1,62 @@
+<!-- phil-dev source-sha256=5688233ffa2d486a674f3309dc998a4b4fb927fbc050d8a34e04230b60be397a -->
+# Journal des modifications
+
+[English](CHANGELOG.md)
+
+Tous les changements notables de `phil/share-links-bundle` sont consignés dans ce fichier.
+
+Les mises à jour devraient suivre les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.1.0-alpha - 2026-12-18
+
+### Ajouté
+
+- `PhilShareLinksBundle` et sa configuration `phil_share_links` : `ShareLinks` de `phil/share-links` avec le `secret`
+  des jetons, la durée de vie par défaut `lifetime` en jours, la `hierarchy` et la `policy` de l'application, et son
+  alerte émise comme `ShareLinkThresholdReached` par `DispatchingThresholdListener`.
+- Les magasins dans Doctrine DBAL, `DbalShareLinkStore`, `DbalVisitStore` et `DbalDailySalts`, sur les tables de
+  `ShareLinkTables`, et `ShareLinksSchemaListener` pour les migrations ; ou les magasins en mémoire, avec
+  `store: memory`. Le sel d'un jour est tiré une fois pour tous les serveurs, et les sels des jours d'avant sont
+  effacés.
+- Sous `pages`, les routes de `config/routes.php` : `ShareController` ouvre un lien, ou une ressource qu'il contient,
+  et le confie au `Application\Port\SharedPages` de l'application ; un lien inconnu, hors de sa portée ou dont le
+  partage est désactivé répond le même 404, un lien révoqué ou expiré un 410. `LinkAddress` lit le préfixe lisible
+  facultatif devant le jeton. Un lien protégé montre son formulaire de mot de passe ; le mot de passe est compté par
+  le limiteur `phil_share_links_password` que le bundle définit dans FrameworkBundle, cinq essais en 15 minutes par
+  lien et par adresse, puis gardé scellé par `PasswordCookie` pour la session du navigateur. Le formulaire de mot de
+  passe porte le jeton CSRF `phil_share_links_password`, gardé dans la session ; un envoi sans lui répond 403 avant
+  d'être compté comme un essai. `SharedPageHeaders` envoie `noindex`, `no-referrer` et `no-store` sur chaque réponse
+  des routes du bundle.
+- Sous `management`, les routes de `config/routes/manage.php` : `ManageController` liste les liens d'une ressource
+  avec leur état et leurs visites, en crée un avec son expiration, son mot de passe, sa branche, son seuil d'alerte et
+  son préfixe lisible, montre son adresse une fois, et en révoque un ; derrière l'attribut `PHIL_SHARE_LINKS_MANAGE`
+  et le jeton CSRF `phil_share_links_manage`.
+- Sous `subscriptions`, les routes de `config/routes/subscriptions.php` : le lecteur d'une page partagée s'abonne à
+  ses changements avec une adresse courriel, vérifiée par `phil/email-address`, et la confirme depuis le courriel
+  qu'envoie `SubscriptionMailer` (double inscription, un lien qui fonctionne deux jours) ; `SubscriptionController` ne
+  change rien sur un GET, porte le jeton CSRF `phil_share_links_subscription` et compte les demandes par le limiteur
+  `phil_share_links_subscription`, cinq l'heure par lien et adresse du client et par lien et adresse courriel.
+  `Subscriptions::changed()` écrit aux lecteurs confirmés de chaque lien qui partage une ressource, ou la couvre, tant
+  que le lien s'ouvre ; chaque courriel porte un désabonnement en un clic (RFC 8058). Les abonnements sont gardés par
+  `DbalSubscriptionStore` dans `phil_share_link_subscriptions`, ou en mémoire ; le jeton de leurs courriels comme son
+  hachage à clé, et le jeton avec l'adresse du lien scellés par `SubscriptionSeal`.
+- Des tests montrent que n'importe quel préfixe lisible, ou aucun, ouvre le même lien, et qu'aucun préfixe n'ouvre un
+  lien sans son jeton.
+- La cible de fuzz `share-links-bundle-cookie`.
+- Les gabarits sous `templates/` et leurs catalogues en anglais et en français, `phil_share_links`.
+- La documentation dans `doc/`, un fichier par sujet, indexée par le README.
+- `CONTRIBUTING.md`, `SECURITY.md` et `CODE_OF_CONDUCT.md`, chacun avec son jumeau français à côté.
+
+### Modifié
+
+- Accepte `phil/url` 0.3, la version mineure qu'ouvre sa branche principale, ainsi que 0.1.6 et 0.2.
+
+### Sécurité
+
+- Les liens des courriels d'un abonnement ne prennent plus l'hôte que la requête a nommé, que son client choisit :
+  `subscriptions.public_origin`, l'adresse canonique du site, en donne l'origine, pour qu'un en-tête `Host` forgé ne
+  puisse envoyer le jeton d'une confirmation, ou l'adresse d'une page partagée, vers un autre site. Sans elle, ils
+  prennent l'hôte de la requête, que `framework.trusted_hosts` doit alors borner : dans l'environnement `prod`, le
+  bundle refuse de démarrer quand les lecteurs s'abonnent et que ni l'une ni l'autre n'est réglée. Exige `phil/url`,
+  qui lit l'origine.
+
