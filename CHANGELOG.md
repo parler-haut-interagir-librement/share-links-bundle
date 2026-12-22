@@ -6,6 +6,14 @@ All notable changes to `phil/share-links-bundle` will be documented in this file
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.1.1-alpha - 2026-12-22
+
+### Security
+
+- Requires `twig/twig` 3.32.1: the security release of Twig of 2026-12-21 fixes the advisories on the earlier versions,
+  which are no longer accepted. The advisories fixed: `CVE-2026-156287` (high), `CVE-2026-156288`, `CVE-2026-156285` and
+  `CVE-2026-156286`.
+
 ## 0.1.0-alpha - 2026-12-18
 
 ### Added
@@ -54,4 +62,3 @@ Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) princi
   cannot send the token of a confirmation, or the address of a shared page, to another site. Without it, they take the
   host of the request, which `framework.trusted_hosts` must then bound: in the `prod` environment, the bundle refuses
   to boot when the readers subscribe and neither is set. Requires `phil/url`, which reads the origin.
-
